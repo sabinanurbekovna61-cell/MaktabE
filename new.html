@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>eMaktab — Журнал учителя</title>
+    <style>
+        :root { --primary: #0066cc; --bg: #f0f4f8; --card: #ffffff; --text: #1f2937; --muted: #6b7280; --border: #e5e7eb; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 70px; }
+        header { background: var(--primary); color: white; padding: 14px 16px; text-align: center; font-size: 19px; font-weight: bold; }
+        .sub-header { background: #0052a3; color: #dbeafe; text-align: center; font-size: 12px; padding: 4px; }
+        .container { max-width: 650px; margin: 14px auto; padding: 0 12px; }
+        .tabs { display: flex; background: white; border-radius: 12px; padding: 4px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+        .tab { flex: 1; text-align: center; padding: 10px 4px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--muted); }
+        .tab.active { background: var(--primary); color: white; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        .row-flex { display: flex; gap: 8px; margin-bottom: 8px; }
+        input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: white; }
+        button { border: none; border-radius: 8px; padding: 10px 14px; font-weight: 600; cursor: pointer; font-size: 14px; }
+        .btn-primary { background: var(--primary); color: white; white-space: nowrap; }
+        .btn-full { width: 100%; margin-top: 6px; }
+        .btn-danger { background: none; color: #ef4444; font-size: 13px; padding: 4px 8px; }
+        .student-card { background: white; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+        .student-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .student-name { font-weight: 700; font-size: 16px; }
+        .avg-badge { background: #e0f2fe; color: #0369a1; padding: 3px 9px; border-radius: 12px; font-weight: 700; font-size: 13px; }
+        .grades-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; min-height: 30px; align-items: center; }
+        .grade { width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 14px; cursor: pointer; }
+        .g-5 { background: #10b981; }
+        .g-4 { background: #3b82f6; }
+        .g-3 { background: #f59e0b; }
+        .g-2 { background: #ef4444; }
+        .g-Н { background: #6b7280; }
+        .grade-btns { display: flex; gap: 5px; }
+        .btn-g { flex: 1; background: #f3f4f6; color: var(--text); padding: 7px 0; font-size: 14px; }
+        .btn-g:active { background: #e5e7eb; }
+        .lesson-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .lesson-item:last-child { border-bottom: none; }
+        .hw-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .hw-item.done span { text-decoration: line-through; color: var(--muted); }
+    </style>
+</head>
+<body>
+<header>👩‍🏫 eMaktab — Журнал учителя</header>
+<div class="sub-header">Нажми на оценку ученика, чтобы удалить её</div>
+
+<div class="container">
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('journal', this)">Журнал</div>
+        <div class="tab" onclick="switchTab('schedule', this)">Расписание</div>
+        <div class="tab" onclick="switchTab('homework', this)">ДЗ классу</div>
+    </div>
+
+    <div id="journal" class="section active">
+        <div class="card">
+            <label style="font-size:12px;color:#6b7280;display:block;margin-bottom:4px;">Выбери предмет:</label>
+            <div class="row-flex">
+                <select id="subjectSelect" onchange="renderJournal()"></select>
+                <button class="btn-danger" onclick="deleteCurrentSubject()" title="Удалить предмет">✕</button>
+            </div>
+            <div class="row-flex" style="margin-bottom:0;">
+                <input type="text" id="newSubjectInput" placeholder="Новый предмет (например: Алгебра)">
+                <button class="btn-primary" onclick="addSubject()">+ Предмет</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="row-flex" style="margin-bottom:0;">
+                <input type="text" id="newStudentInput" placeholder="Имя и фамилия ученика">
+                <button class="btn-primary" onclick="addStudent()">+ Ученик</button>
+            </div>
+        </div>
+
+        <div id="studentsList"></div>
+    </div>
+
+    <div id="schedule" class="section">
+        <div class="card">
+            <select id="daySelect" onchange="renderSchedule()" style="margin-bottom:8px;">
+                <option value="Пн">Понедельник</option>
+                <option value="Вт">Вторник</option>
+                <option value="Ср">Среда</option>
+                <option value="Чт">Четверг</option>
+                <option value="Пт">Пятница</option>
+                <option value="Сб">Суббота</option>
+            </select>
+            <input type="text" id="lessonInput" placeholder="Время, класс и урок (08:30 — 7 «А» Алгебра)">
+            <button class="btn-primary btn-full" onclick="addLesson()">+ Добавить урок в расписание</button>
+        </div>
+        <div class="card" id="scheduleList"></div>
+    </div>
+
+    <div id="homework" class="section">
+        <div class="card">
+            <input type="text" id="hwInput" placeholder="Класс, предмет и задание">
+            <button class="btn-primary btn-full" onclick="addHw()">+ Задать ДЗ</button>
+        </div>
+        <div class="card" id="hwList"></div>
+    </div>
+</div>
+
+<script>
+    let db = JSON.parse(localStorage.getItem('teacherEmaktabDB')) || {
+        subjects: ['Математика', 'Русский язык', 'Английский язык'],
+        students: [
+            { id: 1, name: 'Алиев Азиз', marks: { 'Математика':, 'Русский язык': [4, 5] } },
+            { id: 2, name: 'Каримова Малика', marks: { 'Математика':, 'Русский язык': [5, 5] } },
+            { id: 3, name: 'Юсупов Сардор', marks: { 'Математика':, 'Русский язык': [4, 4] } }
+        ],
+        schedule: { 'Пн': ['08:00 — 7 «А» Математика'], 'Вт': [], 'Ср': [], 'Чт': [], 'Пт': [], 'Сб': [] },
+        homework: [{ text: '7 «А» Математика — №124, №125', done: false }]
+    };
+
+    function save() { localStorage.setItem('teacherEmaktabDB', JSON.stringify(db)); }
+
+    function switchTab(id, el) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById(id).classList.add('active');
+    }
+
+    function renderSubjectsSelect() {
+        const sel = document.getElementById('subjectSelect');
+        const current = sel.value;
+        sel.innerHTML = db.subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+        if (db.subjects.includes(current)) sel.value = current;
+    }
+
+    function addSubject() {
+        const inp = document.getElementById('newSubjectInput');
+        const val = inp.value.trim();
+        if (!val || db.subjects.includes(val)) return;
+        db.subjects.push(val);
+        inp.value = '';
+        save();
+        renderSubjectsSelect();
+        document.getElementById('subjectSelect').value = val;
+        renderJournal();
+    }
+
+    function deleteCurrentSubject() {
+        if (db.subjects.length <= 1) return alert('Должен остаться хотя бы один предмет');
+        const subj = document.getElementById('subjectSelect').value;
+        db.subjects = db.subjects.filter(s => s !== subj);
+        save();
+        renderSubjectsSelect();
+        renderJournal();
+    }
+
+    function addStudent() {
+        const inp = document.getElementById('newStudentInput');
+        const name = inp.value.trim();
+        if (!name) return;
+        db.students.push({ id: Date.now(), name: name, marks: {} });
+        inp.value = '';
+        save();
+        renderJournal();
+    }
+
+    function removeStudent(id) {
+        db.students = db.students.filter(s => s.id !== id);
+        save();
+        renderJournal();
+    }
+
+    function addMark(studentId, mark) {
+        const subj = document.getElementById('subjectSelect').value;
+        const st = db.students.find(s => s.id === studentId);
+        if (!st.marks[subj]) st.marks[subj] = [];
+        st.marks[subj].push(mark);
+        save();
+        renderJournal();
+    }
+
+    function removeMark(studentId, idx) {
+        const subj = document.getElementById('subjectSelect').value;
+        const st = db.students.find(s => s.id === studentId);
+        st.marks[subj].splice(idx, 1);
+        save();
+        renderJournal();
+    }
+
+    function renderJournal() {
+        const subj = document.getElementById('subjectSelect').value;
+        const list = document.getElementById('studentsList');
+        if (!db.students.length) {
+            list.innerHTML = '<div class="card" style="text-align:center;color:#6b7280;">Добавь первого ученика сверху</div>';
+            return;
+        }
+        list.innerHTML = db.students.map((st, index) => {
+            const marks = st.marks[subj] || [];
+            const numMarks = marks.filter(m => typeof m === 'number');
+            const avg = numMarks.length ? (numMarks.reduce((a, b) => a + b, 0) / numMarks.length).toFixed(2) : '—';
