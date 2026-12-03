@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой eMaktab</title>
+    <style>
+        :root { --primary: #1a73e8; --bg: #f0f4f8; --card: #ffffff; --text: #1f2937; --muted: #6b7280; --border: #e5e7eb; }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 70px; }
+        header { background: var(--primary); color: white; padding: 16px 20px; text-align: center; font-size: 20px; font-weight: bold; }
+        .container { max-width: 600px; margin: 16px auto; padding: 0 14px; }
+        .tabs { display: flex; background: white; border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+        .tab { flex: 1; text-align: center; padding: 10px 6px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--muted); }
+        .tab.active { background: var(--primary); color: white; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .subject-title { font-weight: 700; font-size: 17px; }
+        .avg-badge { background: #e8f0fe; color: var(--primary); padding: 4px 10px; border-radius: 20px; font-weight: 700; font-size: 14px; }
+        .grades-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; min-height: 32px; align-items: center; }
+        .grade { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 15px; cursor: pointer; }
+        .g-5 { background: #10b981; }
+        .g-4 { background: #3b82f6; }
+        .g-3 { background: #f59e0b; }
+        .g-2 { background: #ef4444; }
+        .add-grade-btns { display: flex; gap: 6px; }
+        button { border: none; border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer; font-size: 14px; }
+        .btn-grade { background: #f3f4f6; color: var(--text); flex: 1; }
+        .btn-primary { background: var(--primary); color: white; width: 100%; padding: 12px; font-size: 15px; margin-top: 8px; }
+        .btn-danger { background: none; color: #ef4444; font-size: 12px; padding: 4px 8px; }
+        input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; margin-bottom: 10px; background: white; }
+        .lesson-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .lesson-item:last-child { border-bottom: none; }
+        .lesson-num { font-weight: bold; color: var(--primary); margin-right: 10px; }
+        .hw-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .hw-item.done span { text-decoration: line-through; color: var(--muted); }
+    </style>
+</head>
+<body>
+<header>📘 Мой Дневник</header>
+<div class="container">
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('grades', this)">Оценки</div>
+        <div class="tab" onclick="switchTab('schedule', this)">Расписание</div>
+        <div class="tab" onclick="switchTab('homework', this)">ДЗ</div>
+    </div>
+    <div id="grades" class="section active">
+        <div class="card">
+            <input type="text" id="newSubjectName" placeholder="Название предмета">
+            <button class="btn-primary" onclick="addSubject()">+ Добавить предмет</button>
+        </div>
+        <div id="subjectsList"></div>
+    </div>
+    <div id="schedule" class="section">
+        <div class="card">
+            <select id="daySelect" onchange="renderSchedule()">
+                <option value="Пн">Понедельник</option>
+                <option value="Вт">Вторник</option>
+                <option value="Ср">Среда</option>
+                <option value="Чт">Четверг</option>
+                <option value="Пт">Пятница</option>
+                <option value="Сб">Суббота</option>
+            </select>
+            <input type="text" id="lessonInput" placeholder="Урок и время (08:30 — Физика)">
+            <button class="btn-primary" onclick="addLesson()">+ Добавить урок</button>
+        </div>
+        <div class="card" id="scheduleList"></div>
+    </div>
+    <div id="homework" class="section">
+        <div class="card">
+            <input type="text" id="hwInput" placeholder="Предмет и задание">
+            <button class="btn-primary" onclick="addHw()">+ Добавить задание</button>
+        </div>
+        <div class="card" id="hwList"></div>
+    </div>
+</div>
+<script>
+    let data = JSON.parse(localStorage.getItem('myEmaktabData')) || {
+        subjects: [
+            { name: 'Математика', grades: [5, 4, 5] },
+            { name: 'Русский язык', grades: [5, 5] }
+        ],
+        schedule: { 'Пн': ['08:00 — Математика'], 'Вт': [], 'Ср': [], 'Чт': [], 'Пт': [], 'Сб': [] },
+        homework: [{ text: 'Математика — стр. 45', done: false }]
+    };
+    function saveData() { localStorage.setItem('myEmaktabData', JSON.stringify(data)); }
+    function switchTab(tabId, el) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+    }
+    function renderGrades() {
+        const list = document.getElementById('subjectsList');
+        list.innerHTML = '';
+        data.subjects.forEach((subj, sIdx) => {
+            const avg = subj.grades.length ? (subj.grades.reduce((a, b) => a + b, 0) / subj.grades.length).toFixed(2) : '—';
+            const gradesHtml = subj.grades.map((g, gIdx) => `<div class="grade g-${g}" onclick="removeGrade(${sIdx}, ${gIdx})">${g}</div>`).join('');
+            list.innerHTML += `<div class="card"><div class="card-header"><span class="subject-title">${subj.name}</span><div><span class="avg-badge">Средний: ${avg}</span><button class="btn-danger" onclick="removeSubject(${sIdx})">✕</button></div></div><div class="grades-row">${gradesHtml}</div><div class="add-grade-btns"><button class="btn-grade" onclick="addGrade(${sIdx}, 5)">+ 5</button><button class="btn-grade" onclick="addGrade(${sIdx}, 4)">+ 4</button><button class="btn-grade" onclick="addGrade(${sIdx}, 3)">+ 3</button><button class="btn-grade" onclick="addGrade(${sIdx}, 2)">+ 2</button></div></div>`;
+        });
+    }
+    function addSubject() {
+        const input = document.getElementById('newSubjectName');
+        if (!input.value.trim()) return;
+        data.subjects.push({ name: input.value.trim(), grades: [] });
+        input.value = ''; saveData(); renderGrades();
+    }
+    function removeSubject(idx) { data.subjects.splice(idx, 1); saveData(); renderGrades(); }
+    function addGrade(sIdx, val) { data.subjects[sIdx].grades.push(val); saveData(); renderGrades(); }
+    function removeGrade(sIdx, gIdx) { data.subjects[sIdx].grades.splice(gIdx, 1); saveData(); renderGrades(); }
+    function renderSchedule() {
+        const day = document.getElementById('daySelect').value;
+        const list = document.getElementById('scheduleList');
+        const lessons = data.schedule[day] || [];
+        list.innerHTML = lessons.length ? lessons.map((l, idx) => `<div class="lesson-item"><div><span class="lesson-num">${idx + 1}.</span>${l}</div><button class="btn-danger" onclick="removeLesson('${day}', ${idx})">✕</button></div>`).join('') : '<div style="text-align:center;color:#9ca3af;padding:10px;">Уроков нет</div>';
+    }
+    function addLesson() {
+        const day = document.getElementById('daySelect').value;
+        const input = document.getElementById('lessonInput');
+        if (!input.value.trim()) return;
+        if (!data.schedule[day]) data.schedule[day] = [];
+        data.schedule[day].push(input.value.trim());
+        input.value = ''; saveData(); renderSchedule();
+    }
+    function removeLesson(day, idx) { data.schedule[day].splice(idx, 1); saveData(); renderSchedule(); }
+    function renderHw() {
+        const list = document.getElementById('hwList');
+        list.innerHTML = data.homework.length ? data.homework.map((h, idx) => `<div class="hw-item ${h.done ? 'done' : ''}"><span onclick="toggleHw(${idx})" style="cursor:pointer;flex:1;">${h.done ? '✅' : '⬜'} ${h.text}</span><button class="btn-danger" onclick="removeHw(${idx})">✕</button></div>`).join('') : '<div style="text-align:center;color:#9ca3af;padding:10px;">Заданий нет</div>';
+    }
+    function addHw() {
+        const input = document.getElementById('hwInput');
+        if (!input.value.trim()) return;
+        data.homework.push({ text: input.value.trim(), done: false });
+        input.value = ''; saveData(); renderHw();
+    }
+    function toggleHw(idx) { data.homework[idx].done = !data.homework[idx].done; saveData(); renderHw(); }
+    function removeHw(idx) { data.homework.splice(idx, 1); saveData(); renderHw(); }
+    renderGrades(); renderSchedule(); renderHw();
+</script>
+</body>
+</html>
